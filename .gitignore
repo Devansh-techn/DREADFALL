@@ -1,0 +1,62 @@
+# ===== Unity generated =====
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]serSettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+.vs/
+.vsconfig
+*.booproj
+*.pidb
+*.suo
+*.user
+*.userprefs
+*.unityproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+sysinfo.txt
+crashlytics-build.properties
+
+# Unity auto-generated meta/plugin junk (not generated here, kept defensively)
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Addressables / asset bundle cache
+*.bundle
+
+# ===== QA / project-specific =====
+QASaves/
+TestResults/
+AUTORUN_TESTS.txt.done-*
+QA_ISOLATED_SAVES.txt
+zip.zip
+
+# ===== OS / editor junk =====
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.swp
+*~
+
+# ===== IDE =====
+.idea/
+.vscode/
+*.sln
+*.csproj
+
+# ===== Credentials (never commit) =====
+*.env
+.env.*
+**/secrets.json
+**/*_token.txt
+**/credentials.json
