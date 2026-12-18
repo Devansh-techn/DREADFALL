@@ -25,6 +25,11 @@ public class ExpeditionSummary
     public string realmUnlocked = "";
     public int roomsReached;
     public int roomsTotal;
+    // ---- adaptive-difficulty inputs (derived at settlement; display + next-expedition API request only)
+    public int deaths;              // 1 if this expedition ended in defeat, else 0
+    public int damageTaken;         // total damage absorbed this expedition
+    public float expeditionSeconds; // approximate wall-clock duration of this expedition
+    public int flasksUsed;          // healing flasks drunk this expedition
 }
 
 /// <summary>
@@ -275,6 +280,10 @@ public class RogueliteSession
         s.itemsLost = extracted ? 0 : ActiveRun.itemsFound;
         s.roomsReached = ActiveRun.roomIndex + 1;
         s.roomsTotal = ActiveRun.roomsTotal;
+        s.deaths = extracted ? 0 : 1;
+        s.damageTaken = ActiveRun.damageTaken;
+        s.expeditionSeconds = Mathf.Max(0f, Time.unscaledTime - ActiveRun.runStartTime);
+        s.flasksUsed = ActiveRun.flasksUsed;
         return s;
     }
 
@@ -302,6 +311,13 @@ public class RogueliteSession
     /// <summary>generatorVersion 2 = designed-room levels; 0 = the P3 corridor (kept for old saves and the M2 tests).</summary>
     public bool StartNewRun(string biome, int roomCount, int seed, string runId, int generatorVersion)
     {
+        return StartNewRun(biome, roomCount, seed, runId, generatorVersion, 1f, 1f);
+    }
+
+    /// <summary>enemyCountMult/hazardDensityMult: resolved adaptive-difficulty multipliers for this run (1f = neutral,
+    /// i.e. unmodified generation). Always 1f unless an AI difficulty response was fetched and applied by the caller.</summary>
+    public bool StartNewRun(string biome, int roomCount, int seed, string runId, int generatorVersion, float enemyCountMult, float hazardDensityMult)
+    {
         if (ProfileFault || RunFault) { Notify(FaultMessage); return false; }
         if (InRun) { Notify("An expedition is already active. Resume or abandon it first."); return false; }
         if (!RogueliteSettlement.IsValidBiome(biome) || !RogueliteSettlement.IsValidRunId(runId))
@@ -322,6 +338,10 @@ public class RogueliteSession
         run.generatorVersion = generatorVersion == 2 ? 2 : 0;
         run.objectivesRequired = run.generatorVersion == 2 ? RogueliteLevelGen.ObjectivesPerRun : 0;
         run.extractionUnlocked = false;
+        run.damageTaken = 0;
+        run.runStartTime = Time.unscaledTime;
+        run.enemyCountMult = Mathf.Clamp(enemyCountMult, 0.5f, 2f);
+        run.hazardDensityMult = Mathf.Clamp(hazardDensityMult, 0.5f, 2f);
         try
         {
             store.CommitRun(run);

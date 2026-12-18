@@ -22,7 +22,7 @@ public static class RogueliteLevelBuilder
         RogueliteWorldBuilder.ApplyLighting(look);
         Transform root = RogueliteWorldBuilder.root.transform;
 
-        LevelPlan plan = RogueliteLevelGen.Plan(run.seed, run.biome, run.roomsTotal);
+        LevelPlan plan = RogueliteLevelGen.Plan(run.seed, run.biome, run.roomsTotal, run.enemyCountMult, run.hazardDensityMult);
         LastPlan = plan;
         int rooms = plan.roomsTotal;
         var spawned = new List<string>();
@@ -100,7 +100,7 @@ public static class RogueliteLevelBuilder
     /// <summary>Safeguard: re-plans from the seed and logs an error if the reward ids would differ (they never should).</summary>
     public static bool VerifyPlan(RunStateData run, List<string> spawned)
     {
-        List<string> again = RogueliteLevelGen.Plan(run.seed, run.biome, run.roomsTotal).RewardIds();
+        List<string> again = RogueliteLevelGen.Plan(run.seed, run.biome, run.roomsTotal, run.enemyCountMult, run.hazardDensityMult).RewardIds();
         bool same = again.Count == spawned.Count;
         var a = new HashSet<string>(again);
         for (int i = 0; same && i < spawned.Count; i++) same = a.Contains(spawned[i]);

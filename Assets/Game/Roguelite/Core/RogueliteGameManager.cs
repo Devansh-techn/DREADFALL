@@ -34,6 +34,13 @@ public class RogueliteGameManager : MonoBehaviour
     private Action pendingLoad;
     private int loadFrames;
 
+    // ---- adaptive difficulty: resolved multipliers for the NEXT expedition (1f,1f = neutral; always valid and playable)
+    private float pendingEnemyCountMult = 1f;
+    private float pendingHazardDensityMult = 1f;
+    // Bumped every time a run starts, so a difficulty response that arrives after its target run already started
+    // (and already consumed the pending multipliers) is recognised as stale and dropped instead of misapplied.
+    private int difficultyGen;
+
     private void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -155,7 +162,10 @@ public class RogueliteGameManager : MonoBehaviour
         string runId = Guid.NewGuid().ToString("N");
         int version = UseDesignedLevels ? 2 : 0;
         int rooms = version == 2 ? RogueliteLevelGen.DefaultRooms : roomCount;
-        if (!session.StartNewRun(biome, rooms, seed, runId, version)) return;
+        float enemyMult = pendingEnemyCountMult, hazardMult = pendingHazardDensityMult;
+        pendingEnemyCountMult = 1f; pendingHazardDensityMult = 1f;
+        difficultyGen++;   // invalidate any still-in-flight request from the expedition that just ended
+        if (!session.StartNewRun(biome, rooms, seed, runId, version, enemyMult, hazardMult)) return;
         if (Screen == GameScreen.MainMenu || pendingLoad != null || !Application.isPlaying)
         {
             RogueliteWorldBuilder.BuildExpedition(session.ActiveRun);
@@ -252,6 +262,26 @@ public class RogueliteGameManager : MonoBehaviour
         RogueliteAudio.SetContext("hub");
         // Designed-level expeditions show the summary screen over the hub; the legacy flow goes straight back.
         Screen = session.LastSummary != null && UseDesignedLevels ? GameScreen.Summary : GameScreen.Hub;
+        if (session.LastSummary != null && Application.isPlaying) RequestNextDifficulty(session.LastSummary);
+    }
+
+    /// <summary>
+    /// Fires the adaptive-difficulty request for the expedition that just ended. Only ever changes
+    /// pendingEnemyCountMult/pendingHazardDensityMult, which StartNewRun reads and clamps when the next expedition
+    /// begins; if the backend/AI is unavailable or returns invalid data, those stay at (or return to) 1f, so the
+    /// game generates exactly as it always has. gen guards against a late response landing on a later run.
+    /// </summary>
+    private void RequestNextDifficulty(ExpeditionSummary summary)
+    {
+        int gen = difficultyGen;
+        var api = DifficultyApi.EnsureInstance();
+        // No coroutine: DifficultyApi.RequestDifficulty runs entirely on UnityWebRequestAsyncOperation.completed
+        // plus its own Update()-driven watchdog, so nothing about AfterSettlement()'s hub rebuild (or any other
+        // scene/coroutine-host lifecycle event) can silently kill the request. gen still guards against a late
+        // response landing on a later run, on top of DifficultyApi's own stale-response check.
+        api.RequestDifficulty(summary,
+            (enemyMult, hazardMult) => { if (gen == difficultyGen) { pendingEnemyCountMult = enemyMult; pendingHazardDensityMult = hazardMult; } },
+            () => { if (gen == difficultyGen) { pendingEnemyCountMult = 1f; pendingHazardDensityMult = 1f; } });
     }
 
     public void CloseSummary()

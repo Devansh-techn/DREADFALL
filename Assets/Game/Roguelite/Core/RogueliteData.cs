@@ -167,6 +167,13 @@ public class RunStateData
     public int flasksUsed;           // healing flasks drunk this expedition (progress only)
     public int objectivesRequired;   // v2: objectives that must be completed before extraction opens
     public bool finalRoomReached;    // v2: the boss chamber was entered
+    // ---- Schema 3 (additive): adaptive-difficulty inputs/outputs. Neutral defaults keep old saves and the game fully
+    // functional with no AI service: damageTaken/runStartTime feed the next expedition's difficulty request;
+    // enemyCountMult/hazardDensityMult are this run's resolved multipliers (1f = unmodified generation).
+    public int damageTaken;          // total damage absorbed this expedition (adaptive-difficulty input)
+    public float runStartTime;       // Time.unscaledTime when this run started (approximate; resets across app restarts)
+    public float enemyCountMult = 1f;
+    public float hazardDensityMult = 1f;
 
     [NonSerialized] public int temporaryGold;     // unbanked gold = sum of this run's reward events
     [NonSerialized] public int temporaryXP;       // XP earned this expedition (ALREADY permanent; display only)

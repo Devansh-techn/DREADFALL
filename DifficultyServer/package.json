@@ -1,0 +1,16 @@
+{
+  "name": "dreadfall-difficulty-server",
+  "version": "1.0.0",
+  "description": "Minimal local backend for DREADFALL's adaptive difficulty feature. Analyses a completed expedition's performance with a locally-hosted Ollama model and returns enemyCountMult/hazardDensityMult. No API keys, no paid services, no network calls outside localhost.",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

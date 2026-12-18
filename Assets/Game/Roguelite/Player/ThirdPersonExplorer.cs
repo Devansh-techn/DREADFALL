@@ -360,6 +360,7 @@ public partial class ThirdPersonExplorer : MonoBehaviour
         if (RogueliteGameManager.Instance != null && RogueliteGameManager.Instance.InRun)
         {
             RogueliteGameManager.Instance.ActiveRun.currentHealth = health;
+            RogueliteGameManager.Instance.ActiveRun.damageTaken += dealt;   // adaptive-difficulty input (next expedition's request)
             RogueliteGameManager.Instance.Checkpoint();
             if (health <= 0) RogueliteGameManager.Instance.Die();
         }

@@ -48,6 +48,8 @@ public class LevelPlan
     public int tier;
     public int roomsTotal;
     public int objectivesRequired;
+    public float enemyCountMult = 1f;     // adaptive-difficulty: multiplies each room's generated enemy count (1f = unmodified)
+    public float hazardDensityMult = 1f;  // adaptive-difficulty: multiplies each hazard room's trap count (1f = unmodified)
     public readonly List<RoomPlan> rooms = new List<RoomPlan>();
 
     public List<string> RewardIds()
@@ -155,9 +157,9 @@ public static class RogueliteLevelGen
         }
     }
 
-    public static LevelPlan Plan(int seed, string biome, int roomsTotal)
+    public static LevelPlan Plan(int seed, string biome, int roomsTotal, float enemyCountMult = 1f, float hazardDensityMult = 1f)
     {
-        var plan = new LevelPlan { biome = biome, seed = seed, tier = BiomeTier(biome), roomsTotal = Mathf.Clamp(roomsTotal, 6, 12), objectivesRequired = ObjectivesPerRun };
+        var plan = new LevelPlan { biome = biome, seed = seed, tier = BiomeTier(biome), roomsTotal = Mathf.Clamp(roomsTotal, 6, 12), objectivesRequired = ObjectivesPerRun, enemyCountMult = enemyCountMult, hazardDensityMult = hazardDensityMult };
         var rng = new LevelRng(RogueliteItems.Hash("lvl2/" + biome + "/" + seed));
 
         // Middle rooms (1 .. n-2): guarantee a hazard room, a vault and enough shrine rooms for the objectives; fill the rest.
@@ -230,7 +232,7 @@ public static class RogueliteLevelGen
         if (room.template == RoomTemplate.Hazard || (room.template == RoomTemplate.Lanes && rng.Value() < .5f) || (room.template == RoomTemplate.Boss && plan.tier >= 2))
         {
             HazardKind main = BiomeHazard(plan.biome, false), second = BiomeHazard(plan.biome, true);
-            int count = room.template == RoomTemplate.Hazard ? 3 : 2;
+            int count = Mathf.Max(0, Mathf.RoundToInt((room.template == RoomTemplate.Hazard ? 3 : 2) * plan.hazardDensityMult));
             for (int k = 0; k < count; k++)
             {
                 HazardKind kind = k == 1 ? second : main;
@@ -277,6 +279,7 @@ public static class RogueliteLevelGen
             case RoomTemplate.Hazard: enemyCount = 1 + rng.Range(0, 2); break;
             default: enemyCount = 2 + rng.Range(0, 2) + (room.index >= 4 ? 1 : 0); break;
         }
+        enemyCount = Mathf.Max(0, Mathf.RoundToInt(enemyCount * plan.enemyCountMult));
         float[] w = Weights(plan.biome);
         int enemyOrdinal = 0;
         for (int k = 0; k < enemyCount; k++)
